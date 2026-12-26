@@ -77,9 +77,15 @@ def generate(question):
     prompt = ('Write a simple C++ program a first-year BCA student can explain for this lab question. '
       'Use iostream, read input with cin, never call sync_with_stdio, print prompts, use int main and return 0. Reply with JSON only: '
       '{"code": "...", "stdin": "sample input, one value per line"}\n\nQuestion: ' + question)
-    msg = anthropic.Anthropic().messages.create(model=MODEL, max_tokens=4000,
-        messages=[{"role": "user", "content": prompt}])
-    text = "".join(b.text for b in msg.content if b.type == "text")
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash")
+    r = requests.post(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, timeout=60,
+        json={"contents": [{"parts": [{"text": prompt}]}],
+              "generationConfig": {"responseMimeType": "application/json"}})
+    r.raise_for_status()
+    parts = r.json()["candidates"][0]["content"]["parts"]
+    text = "".join(p.get("text", "") for p in parts)
     return json.loads(text[text.find("{"):text.rfind("}")+1])
 
 def run(code, stdin):
