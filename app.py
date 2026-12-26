@@ -112,7 +112,7 @@ def api_generate():
         out, secs, rc = run(g["code"], g.get("stdin", ""))
     except Exception as e:
         app.logger.exception("generate failed")
-        return jsonify(error=str(e) if isinstance(e, ValueError) else "Could not generate. Try again."), 502
+        return jsonify(error=f"{type(e).__name__}: {e}"[:300]), 502
     num = str(request.json.get("num", "1"))[:4]
     item = dict(num=num, question=q, code=g["code"], output=out, time=secs, rc=rc)
     jid = uuid.uuid4().hex
